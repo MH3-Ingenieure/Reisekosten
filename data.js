@@ -277,6 +277,9 @@ const Data = (() => {
       await Promise.race([microsoftTeams.app.initialize(), sleep(5000).then(() => { throw new Error('Teams antwortet nicht'); })]);
       const ctx = await microsoftTeams.app.getContext();
       teamsHint = ctx?.user?.loginHint || ctx?.user?.userPrincipalName || '';
+      // Link aus der Benachrichtigung (Teams-Deep-Link, subEntityId „reise/<id>“): gleich die Abrechnung öffnen
+      const sub = ctx?.page?.subPageId || '';
+      if (/^reise\/[\w-]+$/.test(sub)) location.hash = '#/' + sub;
       microsoftTeams.app.notifySuccess?.();
       return true;
     } catch (e) { console.warn('Kein Teams-Kontext', e); return false; }

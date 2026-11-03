@@ -1,6 +1,17 @@
 // Version der App – bei jeder Änderung hier, in CHANGELOG.md und in sw.js (CACHE) mitziehen
-const APP_VERSION = '0.5.2';
+const APP_VERSION = '0.5.4';
 const APP_CHANGES = [
+  {
+    v: '0.5.4', d: '03.11.2026', items: [
+      'Link „In Teams öffnen“ aus der Benachrichtigung öffnet die Abrechnung direkt in der Teams-App',
+      'Prüfung und Freigabe werden nur noch über Teams benachrichtigt, nicht mehr zusätzlich per Mail; der Ersteller erhält weiter beides'
+    ]
+  },
+  {
+    v: '0.5.3', d: '02.11.2026', items: [
+      'Bewirtung: Der Anlass wird in „Wofür?“ bzw. den Reisezweck übernommen, solange dort nichts anderes steht; umgekehrt wird der Anlass mit „Wofür?“ vorbelegt'
+    ]
+  },
   {
     v: '0.5.2', d: '30.10.2026', items: [
       'Mehrere Belege auf einmal (z. B. 10 Monatsrechnungen eines Abos): Knopf „Mehrere Belege“ oder mehrere Dateien auf die Abrechnung ziehen – je Beleg eine eigene Position mit Betrag, Datum und Umsatzsteuer aus der Belegerkennung, nach Datum sortiert',

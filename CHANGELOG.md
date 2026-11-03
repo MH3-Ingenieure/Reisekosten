@@ -1,5 +1,14 @@
 # Änderungsprotokoll Reisekosten
 
+## 0.5.4 – 03.11.2026
+
+- Teams-Deep-Link: initTeams wertet page.subPageId („reise/<id>“) aus und öffnet die Abrechnung
+- Flow: Mail_Gruppe entfernt (Rückmeldung Prüfung), Nachricht mit Link „In Teams öffnen“ statt Browser-Adresse; Mail an den Ersteller bleibt
+
+## 0.5.3 – 02.11.2026
+
+- Bewirtung: Anlass → kopf.zweck beim Speichern der Position, wenn der Zweck leer ist oder dem bisherigen Anlass dieser Position entspricht; von Hand eingetragener Zweck bleibt; Anlass wird mit dem Zweck vorbelegt
+
 ## 0.5.2 – 30.10.2026 (Ä-34)
 
 - Stapel-Import (bulkAdd/fillFromOcr): „Mehrere Belege“ in der Kostenpositionen-Leiste (Dateiauswahl ohne offene Position) und Ziehen mehrerer Dateien auf die Abrechnung legen je Beleg eine Position an; Belegerkennung je Datei, Kostenart sonst „Sonstiges“; Fortschrittsanzeige; Hinweis auf bereits erfasste Belege (Prüfsumme)
