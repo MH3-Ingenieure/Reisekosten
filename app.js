@@ -993,6 +993,15 @@ document.addEventListener('change', async e => {
   if (el.dataset.proj) return Review.toggleProject(el);
   if (el.dataset.projBez) return Review.renameProject(el);
   if (el.dataset.k === 'vorschuss') { const d = current(); if (d) el.value = moneyIn(d.kopf.vorschuss); }
+  if (el.dataset.k === 'kostenstelle') { // Positionen mit dem bisherigen Projekt des Kopfes wechseln mit; abweichend gesetzte bleiben
+    const d = current(), alt = el.defaultValue.trim(), neu = el.value.trim();
+    el.defaultValue = el.value;
+    if (d && editable(d) && neu && alt !== neu) {
+      const mit = d.positionen.filter(p => String(p.projekt || '').trim() === alt);
+      mit.forEach(p => { p.projekt = neu; });
+      if (mit.length) { Data.touch(d); renderSoft(); toast(`${mit.length} Position${mit.length === 1 ? '' : 'en'} auf „${projLabel(neu)}“ umgestellt.`, 5000); }
+    }
+  }
   if (el.id === 'pick-camera' || el.id === 'pick-file') {
     const files = [...el.files]; el.value = '';
     if (UI.pos) await addFiles(files);

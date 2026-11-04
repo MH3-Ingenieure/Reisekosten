@@ -1,5 +1,9 @@
 # Änderungsprotokoll Reisekosten
 
+## 0.5.6 – 04.11.2026
+
+- Kopf-Kostenstelle geändert: Positionen mit dem bisherigen Wert erhalten den neuen (change-Ereignis, Vergleich mit defaultValue); abweichende Projekte bleiben; Meldung mit der Anzahl
+
 ## 0.5.5 – 04.11.2026
 
 - Aktion „sync“ (Statusknopf): bei Zustand login Data.login() statt Data.sync() – mit bekanntem Konto und abgelaufenem Token lief der Klick bisher ins Leere (Rückmeldung Prüfung, Bildschirmfoto)

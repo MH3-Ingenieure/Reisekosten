@@ -1,6 +1,11 @@
 // Version der App – bei jeder Änderung hier, in CHANGELOG.md und in sw.js (CACHE) mitziehen
-const APP_VERSION = '0.5.5';
+const APP_VERSION = '0.5.6';
 const APP_CHANGES = [
+  {
+    v: '0.5.6', d: '04.11.2026', items: [
+      'Wird oben die Kostenstelle geändert, wechseln die Positionen mit, die noch die bisherige Kostenstelle tragen; abweichend gesetzte Projekte bleiben'
+    ]
+  },
   {
     v: '0.5.5', d: '04.11.2026', items: [
       'Behoben: Der Knopf „Anmelden“ oben rechts tat nichts, wenn die Anmeldung im Browser abgelaufen war – er startet jetzt die Anmeldung',
