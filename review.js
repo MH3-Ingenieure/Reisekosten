@@ -240,9 +240,13 @@ const Review = (() => {
     'role-add': async el => {
       const key = el.dataset.key, inp = $('#role-in-' + key);
       el.disabled = true;
-      try { await Data.addMember(key, inp.value); inp.value = ''; toast('Hinzugefügt.'); await loadRoles(key); }
+      try { await Data.addMember(key, inp.value); inp.value = ''; $('#people-' + key).innerHTML = ''; toast('Hinzugefügt.'); await loadRoles(key); }
       catch (e) { toast(e.message, 8000); }
       finally { el.disabled = false; }
+    },
+    'people-pick': el => {
+      const key = el.dataset.key, inp = $('#role-in-' + key);
+      inp.value = el.dataset.mail; $('#people-' + key).innerHTML = ''; inp.focus();
     },
     'role-del': async el => {
       const key = el.dataset.key, u = (roleData[key]?.list || []).find(x => String(x.id) === el.dataset.id);
@@ -271,8 +275,9 @@ const Review = (() => {
       <p class="page-hint muted">Die Rollen sind Gruppen der SharePoint-Website „Reisekosten“. Der Flow prüft bei jedem Auftrag, ob die Person in der passenden Gruppe ist. Vier-Augen-Prinzip: Wer prüft, sollte nicht zugleich freigeben.</p>
       ${Object.keys(ROLES).map(k => `<div class="card"><div class="card-head">${esc(ROLES[k].title)} <span class="muted small">(${esc(ROLES[k].group)})</span></div>
         <div class="card-body"><p class="muted" style="margin-top:0">${esc(ROLES[k].text)}</p><div id="role-${k}">${membersHTML(k)}</div>
-        <div class="row"><input class="role-in" id="role-in-${k}" type="email" placeholder="E-Mail-Adresse, z. B. k.johannsen@mh3-ingenieure.de">
-          <button class="btn primary small" data-action="role-add" data-key="${k}">Hinzufügen</button></div></div></div>`).join('')}
+        <div class="row"><input class="role-in" id="role-in-${k}" data-people="${k}" autocomplete="off" placeholder="Name oder E-Mail-Adresse eingeben, z. B. Johannsen">
+          <button class="btn primary small" data-action="role-add" data-key="${k}">Hinzufügen</button></div>
+        <div class="people-sug" id="people-${k}"></div></div></div>`).join('')}
       ${overlapHTML()}` : '<p class="muted">Im lokalen Testbetrieb haben Sie alle Rollen; die Rollenverwaltung steht mit Microsoft-365-Anbindung zur Verfügung.</p>'}
     </div>`;
   }
@@ -304,6 +309,23 @@ const Review = (() => {
     try { await Data.setProject(p.id, el.checked); await loadProjects(); }
     catch (e) { toast(e.message, 8000); el.checked = !el.checked; }
   }
+  // Vorschläge beim Tippen: Personen aus dem Firmenverzeichnis, ohne bereits eingetragene
+  let peopleTimer = null, peopleSeq = 0;
+  function onPeopleInput(el) {
+    const key = el.dataset.people, q = el.value.trim(), seq = ++peopleSeq;
+    clearTimeout(peopleTimer);
+    const box = $('#people-' + key);
+    if (q.length < 2 || q.includes('@') && /\.[a-z]{2,}$/i.test(q)) { box.innerHTML = ''; return; }
+    peopleTimer = setTimeout(async () => {
+      try {
+        const have = new Set((roleData[key]?.list || []).map(u => u.mail));
+        const list = (await Data.searchPeople(q)).filter(u => !have.has(u.mail));
+        if (seq !== peopleSeq) return;
+        box.innerHTML = list.map(u => `<button type="button" class="choose-item" data-action="people-pick" data-key="${esc(key)}" data-mail="${esc(u.mail)}"><b>${esc(u.name)}</b><span class="muted small">${esc(u.mail)}</span></button>`).join('')
+          || '<span class="muted small">Keine Person gefunden. Die vollständige E-Mail-Adresse lässt sich auch direkt eintragen.</span>';
+      } catch (e) { if (seq === peopleSeq) box.innerHTML = '<span class="muted small">Vorschläge gerade nicht verfügbar. Die E-Mail-Adresse lässt sich direkt eintragen.</span>'; console.warn(e); }
+    }, 250);
+  }
   function membersHTML(k) {
     const d = roleData[k];
     if (!d || d.status === 'loading') return '<span class="muted">lädt …</span>';
@@ -329,5 +351,5 @@ const Review = (() => {
     }
   }
 
-  return { listView, claimView, after, onInput, actions, rolesView, loadRoles, toggleProject, renameProject };
+  return { listView, claimView, after, onInput, actions, rolesView, loadRoles, toggleProject, renameProject, onPeopleInput };
 })();

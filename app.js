@@ -161,9 +161,16 @@ function field(label, key, value, { type = 'text', err, list, ph = '', mode, wid
     <input type="${type}" data-k="${key}" value="${esc(value)}" placeholder="${esc(ph)}"${list ? ` list="${list}"` : ''}${mode ? ` inputmode="${mode}"` : ''} autocomplete="off">${proj ? projNameHTML(value) : ''}</label>`;
 }
 // Projekte: Auswahlliste mit Nummer und Bezeichnung; unter dem Feld die Bezeichnung des gewählten Projekts
-const projOptions = list => list.map(x => { const n = Data.projektName(x); return `<option value="${esc(x)}"${n ? ` label="${esc(n)}"` : ''}></option>`; }).join('');
 const projNameHTML = v => `<small class="proj-name">${esc(Data.projektName(v))}</small>`;
 const projLabel = v => { const n = Data.projektName(v); return v ? (n ? `${v} – ${n}` : v) : ''; };
+// Projektauswahl als echte Liste (Nummer – Bezeichnung); ein Wert außerhalb der Liste bleibt sichtbar. Ohne Liste: freies Feld
+function projField(attr, value, { err, dis = '' } = {}) {
+  const list = Data.master().kostenstellen, v = String(value || '').trim();
+  if (!list.length) return `<label class="fld${err ? ' err' : ''}"><span>Projekt / Kostenstelle</span><input ${attr} data-alt="${esc(v)}" value="${esc(v)}" placeholder="Projekt oder Kostenstelle" autocomplete="off"${dis}></label>`;
+  const opt = x => `<option value="${esc(x)}"${x === v ? ' selected' : ''}>${esc(projLabel(x))}</option>`;
+  return `<label class="fld${err ? ' err' : ''}"><span>Projekt / Kostenstelle</span><select ${attr} data-alt="${esc(v)}"${dis}><option value=""${v ? '' : ' selected'}>– bitte wählen –</option>
+    ${v && !list.includes(v) ? `<option value="${esc(v)}" selected>${esc(v)} (nicht in der Projektliste)</option>` : ''}${list.map(opt).join('')}</select></label>`;
+}
 function updateProjName(el) { const s = el.closest('.fld')?.querySelector('.proj-name'); if (s) s.textContent = Data.projektName(el.value); }
 
 // Datum + Uhrzeit: volle Stunden und Minuten in 5-Minuten-Schritten (Wert „JJJJ-MM-TTTHH:MM“)
@@ -183,7 +190,6 @@ function dtField(label, key, value, err) {
 function tripView(d) {
   const k = d.kopf, ro = !editable(d), errs = UI.errors?.id === d.id ? UI.errors.keys : new Set();
   const E = key => errs.has(key);
-  const usedKs = [...new Set([...Data.master().kostenstellen, ...Data.drafts().map(x => x.kopf.kostenstelle), ...Data.claims().map(x => x.kopf.kostenstelle)].filter(Boolean))];
   const aus = isAuslage(d), title = aus ? 'Auslage' : 'Reise';
   const artSeg = `<div class="fld wide"><span>Art der Abrechnung</span><div class="seg">
       <button type="button" class="${aus ? '' : 'on'}" data-action="set-art" data-art="reise">Dienstreise</button>
@@ -193,16 +199,15 @@ function tripView(d) {
     : `<div class="card"><div class="card-head">${title}</div><div class="card-body grid">
       ${artSeg}
       ${aus ? `${field('Wofür?', 'zweck', k.zweck, { err: E('zweck'), ph: 'z. B. Material für Baustelle Uniper', wide: true })}
-      ${field('Projekt / Kostenstelle', 'kostenstelle', k.kostenstelle, { err: E('kostenstelle'), list: 'dl-ks', proj: true })}
+      ${projField('data-k="kostenstelle"', k.kostenstelle, { err: E('kostenstelle') })}
       <p class="muted small wide" style="margin:0">Ohne Reiseziel, Beginn und Ende – Datum und Ort stehen bei den Belegen. Für Dienstreisen bitte „Dienstreise“ wählen.</p>`
     : `${field('Reisezweck', 'zweck', k.zweck, { err: E('zweck'), ph: 'z. B. Baubesprechung Neubau Uniper', wide: true })}
-      ${field('Projekt / Kostenstelle', 'kostenstelle', k.kostenstelle, { err: E('kostenstelle'), list: 'dl-ks', proj: true })}
+      ${projField('data-k="kostenstelle"', k.kostenstelle, { err: E('kostenstelle') })}
       ${field('Erhaltener Vorschuss (€)', 'vorschuss', moneyIn(k.vorschuss), { mode: 'decimal', ph: '0,00' })}
       ${field('Reiseziel (Ort)', 'ort', k.ort, { err: E('ort') })}
       ${field('Land', 'land', k.land, { err: E('land'), list: 'dl-land' })}
       ${dtField('Beginn', 'beginn', k.beginn, E('beginn'))}
       ${dtField('Ende', 'ende', k.ende, E('ende'))}`}
-      <datalist id="dl-ks">${projOptions(usedKs)}</datalist>
       <datalist id="dl-land">${['Deutschland', 'Österreich', 'Schweiz', 'Niederlande', 'Belgien', 'Luxemburg', 'Frankreich', 'Dänemark', 'Polen', 'Italien', 'Spanien', 'Vereinigtes Königreich'].map(x => `<option value="${x}">`).join('')}</datalist>
     </div></div>`;
   const rows = d.positionen.map((p, i) => posRow(d, p, i, errs.has('p:' + p.id), ro)).join('');
@@ -435,7 +440,7 @@ function renderPos() {
   const dis = ro ? ' disabled' : '';
   const inp = (label, f, val, extra = '') => `<label class="fld"><span>${label}</span><input data-p="${f}" value="${esc(val)}"${extra}${dis}></label>`;
   const kas = Data.master().kostenarten.filter(k => k.aktiv !== false || k.key === p.kostenart);
-  const projekt = `<label class="fld"><span>Projekt / Kostenstelle</span><input data-p="projekt" value="${esc(p.projekt || '')}" list="dl-proj" placeholder="Nummer oder Bezeichnung" autocomplete="off"${dis}>${projNameHTML(p.projekt)}</label>`;
+  const projekt = projField('data-p="projekt"', p.projekt, { dis });
   let body = '';
   // Neue Position ohne Kostenart: zuerst den Beleg erfassen, die App liest Kostenart, Betrag und Datum aus (B-12)
   if (!ka && !ro && Ocr.enabled()) body += `<div class="quick"><div class="quick-t">${ic('camera')}<span><b>Am schnellsten:</b> zuerst den Beleg fotografieren oder die Datei wählen – die App liest Kostenart, Betrag und Datum aus.</span></div>
@@ -469,7 +474,6 @@ function renderPos() {
     }
     body += `<label class="fld" style="margin-top:12px"><span>Bemerkung</span><input data-p="bemerkung" value="${esc(p.bemerkung)}"${dis}></label>`;
   }
-  body += `<datalist id="dl-proj">${projOptions(Data.master().kostenstellen)}</datalist>`;
   const scroll = $('.modal-body')?.scrollTop || 0;
   $('#modal-root').innerHTML = `<div class="modal-back"><div class="modal sheet" role="dialog" aria-label="Position">
     <div class="modal-head"><h2>${ro ? 'Position' : s.isNew ? 'Neue Position' : 'Position bearbeiten'}</h2><button class="icon-btn" data-action="pos-cancel" aria-label="Schließen">${ic('x')}</button></div>
@@ -952,6 +956,7 @@ document.addEventListener('click', e => {
 });
 document.addEventListener('input', e => {
   const el = e.target;
+  if (el.dataset.people) return Review.onPeopleInput(el);
   if (el.dataset.calc !== undefined && UI.pos?.calc) { const v = el.value; calcSet(v); return; }
   if (el.dataset.p !== undefined && UI.pos) return posInput(el);
   if ((el.dataset.rv !== undefined || el.dataset.rf !== undefined) && el.type !== 'checkbox' && el.tagName !== 'SELECT') { if (el.dataset.rv !== 'datum') Review.onInput(el); return; }
@@ -994,8 +999,8 @@ document.addEventListener('change', async e => {
   if (el.dataset.projBez) return Review.renameProject(el);
   if (el.dataset.k === 'vorschuss') { const d = current(); if (d) el.value = moneyIn(d.kopf.vorschuss); }
   if (el.dataset.k === 'kostenstelle') { // Positionen mit dem bisherigen Projekt des Kopfes wechseln mit; abweichend gesetzte bleiben
-    const d = current(), alt = el.defaultValue.trim(), neu = el.value.trim();
-    el.defaultValue = el.value;
+    const d = current(), alt = String(el.dataset.alt || '').trim(), neu = el.value.trim();
+    el.dataset.alt = el.value;
     if (d && editable(d) && neu && alt !== neu) {
       const mit = d.positionen.filter(p => String(p.projekt || '').trim() === alt);
       mit.forEach(p => { p.projekt = neu; });

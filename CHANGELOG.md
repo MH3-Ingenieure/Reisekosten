@@ -1,5 +1,10 @@
 # Änderungsprotokoll Reisekosten
 
+## 0.5.7 – 04.11.2026
+
+- Projektfelder als select (projField) statt Eingabefeld mit datalist: Vorschläge einer datalist erscheinen nur, wenn der vorhandene Text passt, die Liste war dadurch nicht erkennbar; Werte außerhalb der Liste bleiben als Option; ohne Projektliste freies Feld
+- Verwaltung: Personenvorschläge über die SharePoint-Personenauswahl (Data.searchPeople, ClientPeoplePickerWebServiceInterface), bereits eingetragene werden ausgeblendet
+
 ## 0.5.6 – 04.11.2026
 
 - Kopf-Kostenstelle geändert: Positionen mit dem bisherigen Wert erhalten den neuen (change-Ereignis, Vergleich mit defaultValue); abweichende Projekte bleiben; Meldung mit der Anzahl

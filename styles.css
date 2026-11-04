@@ -364,3 +364,6 @@ body.drop-on .modal .belege, body.drop-on .pos-list { background: var(--accent-l
 .choose-list { display: flex; flex-direction: column; gap: 6px; max-height: 50vh; overflow: auto; }
 .choose-item { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; text-align: left; padding: 10px 12px; border: 1px solid var(--border); border-radius: 6px; background: var(--surface-2); color: var(--text); }
 .choose-item:hover, .choose-item:focus { border-color: var(--accent); background: var(--accent-l); }
+/* Personenvorschläge in der Verwaltung */
+.people-sug { display: flex; flex-direction: column; gap: 4px; margin-top: 6px; }
+.people-sug:empty { display: none; }

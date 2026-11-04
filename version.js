@@ -1,6 +1,12 @@
 // Version der App – bei jeder Änderung hier, in CHANGELOG.md und in sw.js (CACHE) mitziehen
-const APP_VERSION = '0.5.6';
+const APP_VERSION = '0.5.7';
 const APP_CHANGES = [
+  {
+    v: '0.5.7', d: '04.11.2026', items: [
+      'Projekt / Kostenstelle ist jetzt eine echte Auswahlliste mit Nummer und Bezeichnung; ein alter Wert außerhalb der Liste bleibt sichtbar und lässt sich umstellen',
+      'Verwaltung: Beim Eintragen von Personen schlägt die App beim Tippen Kolleginnen und Kollegen aus dem Firmenverzeichnis vor'
+    ]
+  },
   {
     v: '0.5.6', d: '04.11.2026', items: [
       'Wird oben die Kostenstelle geändert, wechseln die Positionen mit, die noch die bisherige Kostenstelle tragen; abweichend gesetzte Projekte bleiben'

@@ -539,6 +539,15 @@ const Data = (() => {
     if (key !== 'besucher') await sp(`${groupPath('besucher')}/users`, { method: 'POST', body: user }); // braucht Zugang zur Website
     await sp(`${groupPath(key)}/users`, { method: 'POST', body: user });
   }
+  // Personen aus dem Firmenverzeichnis vorschlagen (Personenauswahl von SharePoint, keine zusätzliche Berechtigung)
+  async function searchPeople(q) {
+    if (!cloud) return [];
+    const res = await sp('SP.UI.ApplicationPages.ClientPeoplePickerWebServiceInterface.clientPeoplePickerSearchUser', { method: 'POST', body: { queryParams: {
+      __metadata: { type: 'SP.UI.ApplicationPages.ClientPeoplePickerQueryParameters' }, AllowEmailAddresses: false, AllowMultipleEntities: false,
+      AllUrlZones: false, MaximumEntitySuggestions: 10, PrincipalSource: 15, PrincipalType: 1, QueryString: q } } });
+    const list = JSON.parse(res?.value || res?.d?.ClientPeoplePickerSearchUser || '[]');
+    return list.map(u => ({ name: u.DisplayText || '', mail: String(u.EntityData?.Email || '').toLowerCase() })).filter(u => u.mail.includes('@'));
+  }
   async function removeMember(key, id) { await sp(`${groupPath(key)}/users/removebyid(${id})`, { method: 'POST' }); }
 
   /* ---------- Stammdaten lesen ---------- */
@@ -792,7 +801,7 @@ const Data = (() => {
     notes: id => S.notes.filter(n => n.itemId === id), review: id => (S.review[id] = S.review[id] || { vermerke: {}, ablageort: '' }),
     clearReview: id => { delete S.review[id]; persist(); },
     newDraft, touch, removeDraft, fileOf, fileUrl, act, protokoll, persist,
-    members, addMember, removeMember, GROUPS, projects, addProject, setProject, setProjectName, projektName,
+    members, addMember, removeMember, searchPeople, GROUPS, projects, addProject, setProject, setProjectName, projektName,
     setLocalName: n => { if (!cloud) { S.user.name = n; S.user.mail = n.trim().toLowerCase().replace(/\s+/g, '.') + '@lokal'; persist(); } },
     inTeams: () => teamsMode, signedIn: () => !cloud || !!account, needsLogin: () => cloud && state === 'login', Flow
   };
