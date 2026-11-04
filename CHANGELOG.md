@@ -1,5 +1,10 @@
 # Änderungsprotokoll Reisekosten
 
+## 0.5.5 – 04.11.2026
+
+- Aktion „sync“ (Statusknopf): bei Zustand login Data.login() statt Data.sync() – mit bekanntem Konto und abgelaufenem Token lief der Klick bisher ins Leere (Rückmeldung Prüfung, Bildschirmfoto)
+- Data.needsLogin(); Abrechnungsansicht zeigt bei abgelaufener Anmeldung einen Anmeldehinweis; Wechsel in/aus dem Zustand login zeichnet die Ansicht neu
+
 ## 0.5.4 – 03.11.2026
 
 - Teams-Deep-Link: initTeams wertet page.subPageId („reise/<id>“) aus und öffnet die Abrechnung

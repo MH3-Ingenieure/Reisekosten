@@ -246,9 +246,9 @@ const Data = (() => {
     login: ['Anmeldung erforderlich – hier tippen', 'Anmelden'], error: ['Fehler', 'Fehler']
   };
   function setState(s, msg = '') {
-    const wasErr = state === 'error';
+    const wasErr = state === 'error', wasLogin = state === 'login';
     state = s; message = msg; paint();
-    if (wasErr !== (s === 'error') && window.App) App.renderSoft();
+    if ((wasErr !== (s === 'error') || wasLogin !== (s === 'login')) && window.App) App.renderSoft();
   }
   function paint() {
     const el = document.getElementById('sync-status');
@@ -794,6 +794,6 @@ const Data = (() => {
     newDraft, touch, removeDraft, fileOf, fileUrl, act, protokoll, persist,
     members, addMember, removeMember, GROUPS, projects, addProject, setProject, setProjectName, projektName,
     setLocalName: n => { if (!cloud) { S.user.name = n; S.user.mail = n.trim().toLowerCase().replace(/\s+/g, '.') + '@lokal'; persist(); } },
-    inTeams: () => teamsMode, signedIn: () => !cloud || !!account, Flow
+    inTeams: () => teamsMode, signedIn: () => !cloud || !!account, needsLogin: () => cloud && state === 'login', Flow
   };
 })();

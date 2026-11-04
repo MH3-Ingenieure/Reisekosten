@@ -1,6 +1,12 @@
 // Version der App – bei jeder Änderung hier, in CHANGELOG.md und in sw.js (CACHE) mitziehen
-const APP_VERSION = '0.5.4';
+const APP_VERSION = '0.5.5';
 const APP_CHANGES = [
+  {
+    v: '0.5.5', d: '04.11.2026', items: [
+      'Behoben: Der Knopf „Anmelden“ oben rechts tat nichts, wenn die Anmeldung im Browser abgelaufen war – er startet jetzt die Anmeldung',
+      'Statt „Diese Abrechnung gibt es nicht“ erscheint bei abgelaufener Anmeldung der Hinweis, sich anzumelden'
+    ]
+  },
   {
     v: '0.5.4', d: '03.11.2026', items: [
       'Link „In Teams öffnen“ aus der Benachrichtigung öffnet die Abrechnung direkt in der Teams-App',

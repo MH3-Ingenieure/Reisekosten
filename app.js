@@ -96,7 +96,9 @@ function render() {
   renderTabs(r);
   if (r === 'reise') {
     const d = Data.draft(id), c = !d && Data.claim(id);
-    v.innerHTML = d ? tripView(d) : c ? Review.claimView(c) : '<div class="page"><p>Diese Abrechnung gibt es auf diesem Gerät nicht (mehr). <a href="#/">Zur Übersicht</a></p></div>';
+    v.innerHTML = d ? tripView(d) : c ? Review.claimView(c)
+      : Data.needsLogin() ? '<div class="page"><p>Die Anmeldung ist abgelaufen. Bitte oben rechts auf <b>Anmelden</b> klicken, dann erscheint die Abrechnung.</p></div>'
+      : '<div class="page"><p>Diese Abrechnung gibt es auf diesem Gerät nicht (mehr). <a href="#/">Zur Übersicht</a></p></div>';
     if (c) Review.after(c);
   } else if (r === 'pruefung' || r === 'freigabe') v.innerHTML = Review.listView(r);
   else if (r === 'rollen') { v.innerHTML = Review.rolesView(); Review.loadRoles(); }
@@ -334,6 +336,7 @@ function openPos(d, p, ro = false) {
   const isNew = !p;
   const w = clone(p || blankPos(d));
   w.bewirtung = w.bewirtung || { anlass: '', teilnehmer: '', ort: '' };
+  if (!ro && isBew(w) && !w.bewirtung.anlass) w.bewirtung.anlass = d.kopf.zweck || ''; // „Wofür?“ ist der Anlass
   if (w.projekt === undefined) w.projekt = d.kopf.kostenstelle || '';
   const teil = sz => w.ustSplit?.find(t => t.satz === sz)?.brutto || 0;
   UI.pos = {
@@ -595,6 +598,7 @@ async function runOcr(b, force) {
       else if (isBew(p)) s.mixed = true; // Bewirtung ohne erkennbaren Satz: Aufteilung anbieten
     }
     if (isBew(p) && (!p.bewirtung.ort || p.bewirtung.ort === d?.kopf.ort || force)) p.bewirtung.ort = [f.aussteller, f.ort || d?.kopf.ort].filter(Boolean).join(', ');
+    if (isBew(p) && !p.bewirtung.anlass) p.bewirtung.anlass = d?.kopf.zweck || ''; // „Wofür?“ ist der Anlass
     s.ocrBew = [f.aussteller, f.ort].filter(Boolean).join(', '); // falls Bewirtung erst danach gewählt wird
     s.ocrItems = f.items || []; // Einzelpositionen für den Rechner
     s.ocr = { state: 'ok', found: used };
@@ -633,6 +637,9 @@ function applyPos() {
   if (!isBew(p)) p.bewirtung = { anlass: '', teilnehmer: '', ort: '' };
   delete p.pruefen; // vom Mitarbeiter geprüft
   const i = d.positionen.findIndex(x => x.id === p.id);
+  // Anlass der Bewirtung → „Wofür?“/Reisezweck: nur wenn dort noch nichts steht oder der bisherige Anlass dieser Position
+  const anlass = String(p.bewirtung.anlass || '').trim(), zweck = String(d.kopf.zweck || '').trim();
+  if (anlass && (!zweck || zweck === String(d.positionen[i]?.bewirtung?.anlass || '').trim())) d.kopf.zweck = anlass;
   if (i >= 0) d.positionen[i] = p; else d.positionen.push(p);
   dropFiles(d, s.removed); s.removed = [];
   Data.touch(d);
@@ -822,7 +829,7 @@ const ACTIONS = {
     if (UI.errors?.id === d.id) UI.errors = null;
     Data.touch(d); render();
   },
-  sync: () => Data.cloud ? (Data.signedIn() ? Data.sync() : Data.login()) : null,
+  sync: () => Data.cloud ? (Data.signedIn() && !Data.needsLogin() ? Data.sync() : Data.login()) : null, // Anmeldung abgelaufen: neu anmelden statt nur abgleichen
   login: () => Data.login(),
   logout: () => Data.logout(),
   'add-pos': () => { const d = current(); if (editable(d)) openPos(d); },
@@ -837,6 +844,7 @@ const ACTIONS = {
     else if (ka.art === 'km') s.mixed = false;
     if (ka.art === 'km') p.zahlungsart = 'privat';
     if (ka.art === 'bewirtung' && !p.bewirtung.ort) { const d = Data.draft(s.draftId); p.bewirtung.ort = s.ocrBew || d?.kopf.ort || ''; } // vom Beleg, sonst Ort der Reise
+    if (ka.art === 'bewirtung' && !p.bewirtung.anlass) p.bewirtung.anlass = Data.draft(s.draftId)?.kopf.zweck || ''; // „Wofür?“ ist der Anlass
     renderPos();
     setTimeout(() => $(ka.art === 'km' ? '[data-p="strecke"]' : '[data-p="brutto"]')?.focus(), 30);
   },
