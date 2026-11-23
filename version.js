@@ -1,6 +1,11 @@
 // Version der App – bei jeder Änderung hier, in CHANGELOG.md und in sw.js (CACHE) mitziehen
-const APP_VERSION = '0.5.7';
+const APP_VERSION = '0.5.8';
 const APP_CHANGES = [
+  {
+    v: '0.5.8', d: '23.11.2026', items: [
+      'PDF-Export: Deckblatt und alle Belege in einem Dokument – PDF-Belege (z. B. Rechnungen per Mail) mit ihren Originalseiten, Fotos als eigene Seite, in der Reihenfolge der Positionen, mit durchgehender Seitenzählung'
+    ]
+  },
   {
     v: '0.5.7', d: '04.11.2026', items: [
       'Projekt / Kostenstelle ist jetzt eine echte Auswahlliste mit Nummer und Bezeichnung; ein alter Wert außerhalb der Liste bleibt sichtbar und lässt sich umstellen',

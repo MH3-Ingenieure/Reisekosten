@@ -1,5 +1,9 @@
 # Änderungsprotokoll Reisekosten
 
+## 0.5.8 – 23.11.2026
+
+- PDF-Export als ein Dokument (pdf-lib 1.17.1 vom CDN): Deckblatt aus jsPDF, danach je Beleg Originalseiten (copyPages, Kopfzeile mit Position/Datei), Fotos als JPEG-Seite; geschützte PDFs als Bild über pdf.js; Fußzeile „Seite n von m“ über alle Seiten. Vorher wurden PDF-Belege nur aufgelistet (Rückmeldung Prüfung: nur Deckblatt im Export)
+
 ## 0.5.7 – 04.11.2026
 
 - Projektfelder als select (projField) statt Eingabefeld mit datalist: Vorschläge einer datalist erscheinen nur, wenn der vorhandene Text passt, die Liste war dadurch nicht erkennbar; Werte außerhalb der Liste bleiben als Option; ohne Projektliste freies Feld

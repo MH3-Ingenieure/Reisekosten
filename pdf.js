@@ -8,6 +8,7 @@
 const Pdf = (() => {
   const JSPDF = 'https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js';
   const AUTOTABLE = 'https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.2/dist/jspdf.plugin.autotable.min.js';
+  const PDFLIB = 'https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js'; // Belege-PDFs mit dem Deckblatt zu einem Dokument verbinden
   const ACCENT = [0, 137, 123];
   const load = src => new Promise((ok, fail) => {
     if ([...document.scripts].some(s => s.src === src && s.dataset.ok)) return ok();
@@ -47,7 +48,7 @@ const Pdf = (() => {
   }
 
   async function make(d, { belege = true } = {}) {
-    await load(JSPDF); await load(AUTOTABLE);
+    await load(JSPDF); await load(AUTOTABLE); await load(PDFLIB);
     const { jsPDF } = window.jspdf;
     const doc = new jsPDF({ unit: 'mm', format: 'a4' });
     const W = 210, M = 15, k = d.kopf, s = sums(d), aus = isAuslage(d);
@@ -157,44 +158,71 @@ const Pdf = (() => {
       y += 34;
     }
 
-    // Belege anhängen (Fotos als Bild, PDF-Belege nur aufgeführt)
+    // Ein Dokument: Deckblatt (jsPDF) + alle Belege in der Reihenfolge der Positionen (pdf-lib).
+    // Fotos als eigene Seite mit Überschrift, PDF-Belege mit ihren Originalseiten (Text bleibt durchsuchbar).
+    const out = await PDFLib.PDFDocument.load(doc.output('arraybuffer'));
+    const font = await out.embedFont(PDFLib.StandardFonts.Helvetica), bold = await out.embedFont(PDFLib.StandardFonts.HelveticaBold);
+    const PT = 72 / 25.4, A4 = [595.28, 841.89], grey = PDFLib.rgb(0.45, 0.45, 0.45);
+    const draw = (page, text, x, y, size, f = font, color = PDFLib.rgb(0.12, 0.12, 0.12)) => page.drawText(safe(text), { x, y, size, font: f, color });
     const notIncluded = [];
     if (belege) {
       for (const [i, p] of d.positionen.entries()) {
         for (const b of p.belege) {
-          if (!/^image\//.test(b.type)) { notIncluded.push(`Position ${i + 1}: ${b.name} (PDF)`); continue; }
+          const titel = `Beleg zu Position ${i + 1}: ${KA(p.kostenart).name}, ${fmtDate(p.datum)}, ${eur(betrag(p))}`;
+          const info = `${b.name}${b.digital ? ' · digitales Original' : ''}${b.sha256 ? ' · SHA-256 ' + b.sha256 : ''}`;
           let blob = null;
           try { blob = (await Media.get(b.id).catch(() => null)) || await Data.fileOf(d, b); } catch { blob = null; }
           if (!blob) { notIncluded.push(`Position ${i + 1}: ${b.name} (nicht verfügbar)`); continue; }
+          const isPdf = b.type === 'application/pdf' || blob.type === 'application/pdf';
           try {
-            const im = await imageData(blob);
-            doc.addPage();
-            doc.setFont('helvetica', 'bold'); doc.setFontSize(10); doc.setTextColor(30);
-            T(`Beleg zu Position ${i + 1}: ${KA(p.kostenart).name}, ${fmtDate(p.datum)}, ${eur(betrag(p))}`, M, 14);
-            doc.setFont('helvetica', 'normal'); doc.setFontSize(7.5); doc.setTextColor(120);
-            T(`${b.name} · SHA-256 ${b.sha256 || ''}${b.digital ? ' · digitales Original' : ''}`, M, 19);
-            const maxW = W - 2 * M, maxH = 297 - 26 - M, r = Math.min(maxW / im.w, maxH / im.h);
-            doc.addImage(im.url, 'JPEG', M, 24, im.w * r, im.h * r, undefined, 'FAST');
-          } catch { notIncluded.push(`Position ${i + 1}: ${b.name} (Bild nicht lesbar)`); }
+            if (isPdf) {
+              let pages;
+              try { // Originalseiten übernehmen
+                const src = await PDFLib.PDFDocument.load(await blob.arrayBuffer(), { ignoreEncryption: true });
+                pages = await out.copyPages(src, src.getPageIndices());
+              } catch { pages = null; }
+              if (pages) {
+                pages.forEach((pg, n) => {
+                  out.addPage(pg);
+                  draw(pg, `${titel} · Seite ${n + 1}/${pages.length} · ${b.name}`, 14, pg.getHeight() - 10, 6.5, font, grey);
+                });
+              } else { // geschützte oder beschädigte PDF: Seiten als Bild
+                const src = await Ocr.pdfDoc(blob);
+                for (let n = 1; n <= src.numPages; n++) {
+                  const pg = await src.getPage(n), vp = pg.getViewport({ scale: 2 });
+                  const c = document.createElement('canvas'); c.width = vp.width; c.height = vp.height;
+                  const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height);
+                  await pg.render({ canvasContext: g, viewport: vp }).promise;
+                  await imagePage({ url: c.toDataURL('image/jpeg', 0.85), w: c.width, h: c.height }, `${titel} · Seite ${n}/${src.numPages}`, info);
+                }
+              }
+            } else await imagePage(await imageData(blob), titel, info);
+          } catch { notIncluded.push(`Position ${i + 1}: ${b.name} (nicht lesbar)`); }
         }
       }
     }
+    async function imagePage(im, titel, info) {
+      const page = out.addPage(A4), img = await out.embedJpg(im.url);
+      draw(page, titel, 15 * PT, A4[1] - 14 * PT, 10, bold);
+      draw(page, info, 15 * PT, A4[1] - 19 * PT, 7, font, grey);
+      const maxW = A4[0] - 30 * PT, maxH = A4[1] - 24 * PT - 20 * PT, r = Math.min(maxW / im.w, maxH / im.h);
+      page.drawImage(img, { x: 15 * PT, y: A4[1] - 24 * PT - im.h * r, width: im.w * r, height: im.h * r });
+    }
     if (notIncluded.length) {
-      doc.addPage(); doc.setFont('helvetica', 'bold'); doc.setFontSize(10); doc.setTextColor(30);
-      T('Weitere Belege (nicht als Bild enthalten)', M, 16);
-      doc.setFont('helvetica', 'normal'); doc.setFontSize(9);
-      notIncluded.forEach((t, n) => T('• ' + t, M, 24 + n * 5.5));
+      const page = out.addPage(A4);
+      draw(page, 'Belege, die nicht eingefügt werden konnten', 15 * PT, A4[1] - 16 * PT, 10, bold);
+      notIncluded.forEach((t, n) => draw(page, '• ' + t, 15 * PT, A4[1] - (24 + n * 5.5) * PT, 9));
     }
 
-    // Fußzeile auf allen Seiten
-    const pages = doc.getNumberOfPages();
-    for (let n = 1; n <= pages; n++) {
-      doc.setPage(n); doc.setFont('helvetica', 'normal'); doc.setFontSize(7.5); doc.setTextColor(140);
-      T(`${d.nr || (aus ? 'Auslage' : 'Reise')} · ${k.zweck || ''}`, M, 292);
-      T(`Seite ${n} von ${pages}`, W - M, 292, { align: 'right' });
-    }
+    // Fußzeile auf allen Seiten (Deckblatt und Belege)
+    const all = out.getPages();
+    all.forEach((page, n) => {
+      const s = safe(`Seite ${n + 1} von ${all.length}`), size = 7.5;
+      draw(page, `${d.nr || (aus ? 'Auslage' : 'Reise')} · ${k.zweck || ''}`, 15 * PT, 5 * PT, size, font, grey);
+      draw(page, s, page.getWidth() - 15 * PT - font.widthOfTextAtSize(s, size), 5 * PT, size, font, grey);
+    });
     const name = `${aus ? 'Auslage' : 'Reisekosten'}_${(d.nr || k.zweck || 'Entwurf').replace(/[^\wäöüÄÖÜß-]+/g, '_').slice(0, 40)}_${(d.status || 'Entwurf').replace(/\s+/g, '_')}.pdf`;
-    return { blob: doc.output('blob'), name };
+    return { blob: new Blob([await out.save()], { type: 'application/pdf' }), name, pages: all.length, missing: notIncluded.length };
   }
 
   // Speichern: im Browser als Download; in Teams zusätzlich Öffnen in neuem Fenster (Downloads sind dort teils gesperrt)
