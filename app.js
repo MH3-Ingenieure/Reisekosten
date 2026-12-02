@@ -613,6 +613,15 @@ async function runOcr(b, force) {
 }
 function closePos() { $('#modal-root').innerHTML = ''; UI.pos = null; if (UI.pendingRender) render(); }
 function savePos() { if (applyPos()) { closePos(); render(); } }
+// Kostenstelle der Positionen → Hauptblatt: wenn dort noch keine steht (erste aus den Positionen), oder wenn alle Positionen
+// gemeinsam auf eine andere gewechselt sind; eine abweichende Kostenstelle einzelner Positionen ändert das Hauptblatt nicht
+function kopfProjekt(d, vorher = '') {
+  const alle = [...new Set(d.positionen.map(p => String(p.projekt || '').trim()).filter(Boolean))];
+  const kopf = String(d.kopf.kostenstelle || '').trim();
+  if (!alle.length) return;
+  if (!kopf) d.kopf.kostenstelle = alle[0];
+  else if (vorher && kopf === vorher && alle.length === 1) d.kopf.kostenstelle = alle[0];
+}
 // Eingaben der geöffneten Position prüfen und in den Entwurf übernehmen; liefert { d, p } oder null
 function applyPos() {
   const s = UI.pos, d = Data.draft(s.draftId), p = s.p;
@@ -644,7 +653,9 @@ function applyPos() {
   // Anlass der Bewirtung → „Wofür?“/Reisezweck: nur wenn dort noch nichts steht oder der bisherige Anlass dieser Position
   const anlass = String(p.bewirtung.anlass || '').trim(), zweck = String(d.kopf.zweck || '').trim();
   if (anlass && (!zweck || zweck === String(d.positionen[i]?.bewirtung?.anlass || '').trim())) d.kopf.zweck = anlass;
+  const projVorher = i >= 0 ? String(d.positionen[i].projekt || '').trim() : '';
   if (i >= 0) d.positionen[i] = p; else d.positionen.push(p);
+  kopfProjekt(d, projVorher);
   dropFiles(d, s.removed); s.removed = [];
   Data.touch(d);
   return { d, p };
@@ -917,7 +928,11 @@ const ACTIONS = {
   'preview-close': closePreview,
   'preview-save': () => { if (previewBlob) { saveFile(previewBlob.blob, previewBlob.name); toast('Gespeichert: ' + previewBlob.name, 4000); } },
   'del-draft': async () => { const d = current(); if (d && await ask('Diesen Entwurf mit allen Positionen und Belegen löschen?', 'Löschen', true)) { await Data.removeDraft(d); location.hash = '#/'; toast('Entwurf gelöscht.'); } },
-  submit: () => { const d = current(); if (editable(d)) startSubmit(d); },
+  submit: () => {
+    const d = current(); if (!editable(d)) return;
+    if (!String(d.kopf.kostenstelle || '').trim()) { kopfProjekt(d); if (d.kopf.kostenstelle) { Data.touch(d); render(); } } // ältere Entwürfe
+    startSubmit(d);
+  },
   'modal-close': () => { $('#modal-root').innerHTML = ''; if (UI.pendingRender) render(); },
   'goto-err': el => {
     $('#modal-root').innerHTML = '';

@@ -1,5 +1,9 @@
 # Änderungsprotokoll Reisekosten
 
+## 0.5.9 – 02.12.2026
+
+- kopfProjekt(): Kostenstelle der Positionen ins Hauptblatt (Kopf leer → erste Position; Kopf = bisheriger Wert und alle Positionen gleich → neuer Wert); beim Einreichen auch für ältere Entwürfe mit leerem Kopf
+
 ## 0.5.8 – 23.11.2026
 
 - PDF-Export als ein Dokument (pdf-lib 1.17.1 vom CDN): Deckblatt aus jsPDF, danach je Beleg Originalseiten (copyPages, Kopfzeile mit Position/Datei), Fotos als JPEG-Seite; geschützte PDFs als Bild über pdf.js; Fußzeile „Seite n von m“ über alle Seiten. Vorher wurden PDF-Belege nur aufgelistet (Rückmeldung Prüfung: nur Deckblatt im Export)

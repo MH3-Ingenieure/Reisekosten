@@ -1,6 +1,11 @@
 // Version der App – bei jeder Änderung hier, in CHANGELOG.md und in sw.js (CACHE) mitziehen
-const APP_VERSION = '0.5.8';
+const APP_VERSION = '0.5.9';
 const APP_CHANGES = [
+  {
+    v: '0.5.9', d: '02.12.2026', items: [
+      'Die Kostenstelle eines Belegs wird ins Hauptblatt übernommen, wenn dort noch keine steht oder alle Positionen gemeinsam gewechselt sind'
+    ]
+  },
   {
     v: '0.5.8', d: '23.11.2026', items: [
       'PDF-Export: Deckblatt und alle Belege in einem Dokument – PDF-Belege (z. B. Rechnungen per Mail) mit ihren Originalseiten, Fotos als eigene Seite, in der Reihenfolge der Positionen, mit durchgehender Seitenzählung'
